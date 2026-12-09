@@ -1,6 +1,13 @@
 # Changelog
 
-## Version 1.2.1 - Testing and Automation (Current)
+## Version 1.3.0 - Recent Books (Current)
+
+### New Features
+- **Recently opened list** on the welcome screen (max 5), persisted across reloads; click to reopen
+- Desktop app stores it in `recent-books.json`; browser uses localStorage/IndexedDB
+- Fixed File > Open EPUB in the desktop app not opening the file
+
+## Version 1.2.1 - Testing and Automation
 
 ### ✨ New Features
 - **Playwright end-to-end testing**: Added automated browser tests for core reader behavior

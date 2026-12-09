@@ -1,5 +1,33 @@
-const { app, BrowserWindow, Menu, dialog } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
 const path = require('path');
+const fs = require('fs');
+
+const MAX_RECENT_BOOKS = 5;
+
+// recent-books.json lives next to the app; falls back to userData when the app folder is read-only (packaged)
+function recentFilePath() {
+    return app.isPackaged
+        ? path.join(app.getPath('userData'), 'recent-books.json')
+        : path.join(__dirname, 'recent-books.json');
+}
+
+function readRecent() {
+    try {
+        const items = JSON.parse(fs.readFileSync(recentFilePath(), 'utf8'));
+        return Array.isArray(items) ? items.filter(i => i && i.path).slice(0, MAX_RECENT_BOOKS) : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+ipcMain.handle('recent:list', () => readRecent());
+ipcMain.handle('recent:add', (event, item) => {
+    if (!item || !item.path) return;
+    const items = readRecent().filter(i => i.path !== item.path);
+    items.unshift({ name: item.name || path.basename(item.path), path: item.path });
+    fs.writeFileSync(recentFilePath(), JSON.stringify(items.slice(0, MAX_RECENT_BOOKS), null, 2));
+});
+ipcMain.handle('recent:read', (event, filePath) => fs.readFileSync(filePath));
 
 let mainWindow;
 
@@ -13,7 +41,8 @@ function createWindow() {
         webPreferences: {
             nodeIntegration: false,
             contextIsolation: true,
-            webSecurity: true
+            webSecurity: true,
+            preload: path.join(__dirname, 'preload.js')
         },
         title: 'Papyrus - EPUB Reader',
         autoHideMenuBar: true
@@ -115,7 +144,7 @@ function createWindow() {
                             type: 'info',
                             title: 'About Papyrus',
                             message: 'Papyrus EPUB Reader',
-                            detail: 'Version 1.0.0\n\nA modern EPUB reader for Windows 11.\n\nSupports EPUB 2 and EPUB 3 formats.'
+                            detail: 'Version 1.3.0\n\nA modern EPUB reader for Windows 11.\n\nSupports EPUB 2 and EPUB 3 formats.'
                         });
                     }
                 },

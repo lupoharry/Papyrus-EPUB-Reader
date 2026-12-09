@@ -1,4 +1,51 @@
 // EPUB Reader - Main Application Logic
+const MAX_RECENT_BOOKS = 5;
+
+// Browser fallback: list in localStorage, book bytes in IndexedDB (Electron uses recent-books.json instead)
+class BrowserRecentStore {
+    constructor() { this.key = 'papyrus-recent-books'; }
+
+    openDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open('papyrus', 1);
+            req.onupgradeneeded = () => req.result.createObjectStore('books');
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async idb(mode, fn) {
+        const db = await this.openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction('books', mode);
+            const req = fn(tx.objectStore('books'));
+            tx.oncomplete = () => { db.close(); resolve(req.result); };
+            tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        });
+    }
+
+    async list() {
+        try { return JSON.parse(localStorage.getItem(this.key)) || []; } catch (e) { return []; }
+    }
+
+    async add(source, file) {
+        const id = source.name;
+        const bytes = file.arrayBuffer ? await file.arrayBuffer() : file;
+        await this.idb('readwrite', s => s.put(bytes, id));
+        const items = (await this.list()).filter(i => i.id !== id);
+        items.unshift({ id, name: source.name });
+        for (const old of items.splice(MAX_RECENT_BOOKS)) {
+            await this.idb('readwrite', s => s.delete(old.id));
+        }
+        localStorage.setItem(this.key, JSON.stringify(items));
+    }
+
+    async read(item) {
+        const data = await this.idb('readonly', s => s.get(item.id));
+        if (!data) throw new Error('Book data missing');
+        return data;
+    }
+}
 class EPUBReader {
     constructor() {
         this.currentBook = null;
@@ -15,8 +62,41 @@ class EPUBReader {
         this.fixedPageSize = null;
         this.autoAdvanceSuppressed = false;
         
+        this.recentStore = window.papyrusRecent || new BrowserRecentStore();
         this.initializeUI();
         this.attachEventListeners();
+        this.renderRecent();
+        if (window.papyrusRecent && window.papyrusRecent.onOpenFile) {
+            window.papyrusRecent.onOpenFile(path => this.openRecent({ name: path.split(/[\\/]/).pop(), path }));
+        }
+    }
+
+    async renderRecent() {
+        let items = [];
+        try { items = await this.recentStore.list(); } catch (e) { console.warn(e); }
+        const list = document.getElementById('recentList');
+        list.innerHTML = '';
+        for (const item of items) {
+            const li = document.createElement('li');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = item.name;
+            btn.title = item.path || item.name;
+            btn.addEventListener('click', () => this.openRecent(item));
+            li.appendChild(btn);
+            list.appendChild(li);
+        }
+        document.getElementById('recentBooks').hidden = items.length === 0;
+    }
+
+    async openRecent(item) {
+        try {
+            const data = await this.recentStore.read(item);
+            await this.loadEPUB(data, item);
+        } catch (e) {
+            console.error(e);
+            alert('Could not open "' + item.name + '".');
+        }
     }
 
     initializeUI() {
@@ -51,8 +131,9 @@ class EPUBReader {
         this.elements.fileInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (file) {
-                this.loadEPUB(file);
+                this.loadEPUB(file, { name: file.name, path: file.path });
             }
+            e.target.value = '';
         });
 
         this.elements.layoutToggle.addEventListener('click', () => {
@@ -134,7 +215,7 @@ class EPUBReader {
             e.preventDefault();
             const file = e.dataTransfer.files[0];
             if (file && file.name.endsWith('.epub')) {
-                this.loadEPUB(file);
+                this.loadEPUB(file, { name: file.name, path: file.path });
             }
         });
 
@@ -181,7 +262,7 @@ class EPUBReader {
         this.elements.loading.classList.remove('active');
     }
 
-    async loadEPUB(file) {
+    async loadEPUB(file, source) {
         ++this.chapterRequest;
         clearTimeout(this.scrollTimeout);
         this.fixedLayoutAvailable = false;
@@ -196,6 +277,9 @@ class EPUBReader {
         try {
             const zip = await JSZip.loadAsync(file);
             this.currentBook = zip;
+            if (source) {
+                this.recentStore.add(source, file).then(() => this.renderRecent()).catch(e => console.warn(e));
+            }
 
             // Find and parse container.xml to get OPF location
             const containerXML = await zip.file('META-INF/container.xml').async('text');

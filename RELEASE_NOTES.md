@@ -1,3 +1,23 @@
+# Papyrus EPUB Reader - Version 1.3.0 Release Notes
+
+## What's New
+
+### Recently Opened Books
+- The welcome screen now lists up to 5 recently opened EPUB files below the "Choose EPUB File" button.
+- Opening a file (file picker, drag and drop, or File > Open EPUB) adds it to the list; reopening moves it to the top.
+- Clicking an entry reopens the book in the reader; the list survives page reloads.
+- Desktop app: the list is stored in `recent-books.json` (next to `main.js`, or in the user-data folder when packaged).
+- Browser: the list and book data are kept in localStorage/IndexedDB.
+
+### Fixes
+- File > Open EPUB in the desktop app now actually opens the selected file.
+
+### Tests
+- New `tests/e2e/recent-books.spec.js` covering the recent books list.
+- Added the `npm test`, `npm run test:prepare` and `npm run test:headed` scripts.
+
+---
+
 # Papyrus EPUB Reader - Version 1.2.1 Release Notes 
 
 ## 🎉 What's New

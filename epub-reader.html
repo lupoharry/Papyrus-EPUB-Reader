@@ -435,6 +435,13 @@
             padding: 40px;
         }
 
+        .recent-books { margin-top: 32px; width: 100%; max-width: 420px; text-align: left; }
+        .recent-books[hidden] { display: none; }
+        .recent-books h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--charcoal); opacity: 0.6; margin-bottom: 8px; }
+        .recent-books ul { list-style: none; margin: 0; padding: 0; }
+        .recent-books button { width: 100%; text-align: left; padding: 10px 14px; margin-bottom: 6px; border: 1px solid rgba(0,0,0,0.12); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .recent-books button:hover { background: rgba(0,0,0,0.05); }
+
         .empty-state svg {
             width: 120px;
             height: 120px;
@@ -744,6 +751,10 @@
                         </svg>
                         Choose EPUB File
                     </button>
+                    <div class="recent-books" id="recentBooks" hidden>
+                        <h3>Recently opened</h3>
+                        <ul id="recentList"></ul>
+                    </div>
                 </div>
 
                 <div class="reader-content" id="readerContent"></div>

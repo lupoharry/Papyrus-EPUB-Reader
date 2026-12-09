@@ -12,6 +12,7 @@ A beautiful, modern EPUB reader application built with web technologies. Papyrus
 - ✅ **Image Support**: Renders embedded images (JPG, PNG, GIF, SVG, WebP)
 - ✅ **Internal Links**: Clickable footnotes and cross-references
 - ✅ **Cover Images**: Displays book cover art
+- ✅ **Recent Books**: The welcome screen lists the last 5 opened EPUBs below the "Choose EPUB File" button; click one to reopen it. The desktop app stores the list in `recent-books.json` (next to `main.js`, or in the user-data folder when installed); the browser version uses local browser storage.
 
 ### Reading Experience
 - 📖 **Beautiful Typography**: Elegant serif fonts for comfortable reading
@@ -250,6 +251,8 @@ Change `.reader-content` max-width:
 ```
 
 ## Testing
+
+Run the Playwright suite with `npm test` (requires Node.js; first run may need `npx playwright install chromium`).
 
 Test with sample EPUB files:
 - Project Gutenberg (free EPUBs): https://www.gutenberg.org/
