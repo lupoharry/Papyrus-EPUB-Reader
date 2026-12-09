@@ -33,6 +33,7 @@
       "epub-reader.html",
       "epub-reader.js",
       "main.js",
+      "vendor/jszip.min.js",
       "package.json"
     ],
     "win": {
